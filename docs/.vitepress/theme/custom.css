@@ -1,0 +1,16 @@
+:root {
+  --vp-c-brand-1: #286a65;
+  --vp-c-brand-2: #34877f;
+  --vp-c-brand-3: #22605a;
+}
+.dark { --vp-c-brand-1: #78c8bb; --vp-c-brand-2: #8fd8cc; }
+.vp-doc { line-height: 1.85; }
+.vp-doc h2 { margin-top: 44px; }
+.vp-doc h3 { margin-top: 30px; }
+.vp-doc p, .vp-doc li { line-height: 1.85; }
+.vp-doc mjx-container[display="true"] {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.6rem 0;
+  max-width: 100%;
+}
