@@ -16,9 +16,9 @@
 
 ## 句子表示与检索 {#sentence-representations-and-retrieval}
 
-6. Reimers and Gurevych (2019). [Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks](https://aclanthology.org/D19-1410/)。架构、池化、句子级目标与实验。
+6. Reimers and Gurevych (2019). [Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks](https://aclanthology.org/D19-1410/)。架构、pooling、句子级目标与实验。
 
-7. Karpukhin et al. (2020). [Dense Passage Retrieval for Open-Domain Question Answering](https://aclanthology.org/2020.emnlp-main.550/)。第 3 节讨论双编码器与检索训练。
+7. Karpukhin et al. (2020). [Dense Passage Retrieval for Open-Domain Question Answering](https://aclanthology.org/2020.emnlp-main.550/)。第 3 节讨论 bi-encoder 与检索训练。
 
 8. Gao, Yao, and Chen (2021). [SimCSE: Simple Contrastive Learning of Sentence Embeddings](https://aclanthology.org/2021.emnlp-main.552/)。对比视图与句子表示学习。
 
@@ -50,7 +50,7 @@
 
 ## 检索与生成 {#retrieval-and-generation}
 
-- [Retrieval-Augmented Generation](https://arxiv.org/abs/2005.11401)。序列级与词元级边缘化。
+- [Retrieval-Augmented Generation](https://arxiv.org/abs/2005.11401)。序列级与 token 级边缘化。
 
 - [Lost in the Middle](https://aclanthology.org/2024.tacl-1.9/) 与 [ReAct](https://arxiv.org/abs/2210.03629)。长上下文中的证据位置及推理与行动的结合。
 

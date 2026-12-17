@@ -8,16 +8,16 @@
 
 | 章节 | 核心问题 |
 | --- | --- |
-| [1. 嵌入模型与稠密检索](./embeddings/index.md) | 训练目标鼓励模型保留哪些关系？ |
+| [1. Embedding 模型与 Dense Retrieval](./embeddings/index.md) | 训练目标鼓励模型保留哪些关系？ |
 | [2. 词项检索与 BM25](./retrieval/bm25.md) | 同一个词再出现一次，能增加多少分？ |
-| [3. 文档、分块与索引](./retrieval/indexes.md) | 从解析、切分到近邻搜索，证据在哪一步丢失了？ |
-| [4. 混合检索与重排序](./retrieval/hybrid.md) | 为什么改变分数尺度就能颠倒排名？ |
+| [3. 文档、Chunking 与索引](./retrieval/indexes.md) | 从解析、切分到近邻搜索，证据在哪一步丢失了？ |
+| [4. Hybrid Search 与 Reranking](./retrieval/hybrid.md) | 为什么改变分数尺度就能颠倒排名？ |
 | [5. 检索评价](./retrieval/evaluation.md) | 为什么召回率翻倍，倒数排名却不变？ |
-| [6. 检索增强生成](./retrieval/rag.md) | 检索结果能支持答案中的哪些陈述？ |
+| [6. RAG](./retrieval/rag.md) | 检索结果能支持答案中的哪些陈述？ |
 
-## 部署与智能体基础设施 {#deployment-and-agent-infrastructure}
+## 部署与 Agent 基础设施 {#deployment-and-agent-infrastructure}
 
-- [服务接口、打包与智能体运行时](./deployment/index.md)
+- [服务接口、打包与 agent runtime](./deployment/index.md)
 - [运行 Python 服务](./deployment/running-service.md)
 
 ## 资料来源 {#sources}

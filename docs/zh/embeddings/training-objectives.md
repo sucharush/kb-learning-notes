@@ -43,7 +43,7 @@ $$
 \log p_\Theta(t_i\mid t_{<i}).
 $$
 
-模型用此前上下文计算隐藏状态，再通过输出层得到词表分数和概率分布。输入嵌入、Transformer 权重和输出层都能由这个目标更新。输入查表和输出词表投影承担不同功能，部分架构让它们共享权重（weight tying）。[Press 与 Wolf](https://aclanthology.org/E17-2025/)
+模型用此前上下文计算隐藏状态，再通过输出层得到词表分数和概率分布。Input embedding、Transformer 权重和输出层都能由这个目标更新。输入查表和输出词表投影承担不同功能，部分架构让它们共享权重（weight tying）。[Press 与 Wolf](https://aclanthology.org/E17-2025/)
 
 ### 2.2 掩码语言建模 {#_2-2-masked-language-modeling}
 
@@ -56,7 +56,7 @@ $$
 \log p_\Theta(t_i\mid\widetilde x).
 $$
 
-模型利用可见上下文恢复选中词元。原始 BERT 还联合使用下一句预测任务，这里单独列出 MLM。[BERT 第 3.1 节](https://aclanthology.org/N19-1423/)
+模型利用可见上下文恢复选中 token。原始 BERT 还联合使用下一句预测任务，这里单独列出 MLM。[BERT 第 3.1 节](https://aclanthology.org/N19-1423/)
 
 ### 2.3 联合更新具体发生在哪里 {#_2-3-what-training-embeddings-together-with-the-model-means}
 
@@ -69,19 +69,19 @@ E
 \longrightarrow \mathcal L.
 $$
 
-对直接查表路径，某一行的梯度由该词元所有出现位置的贡献累加。若输入和输出权重绑定，同一行还会收到来自输出层的梯度。
+对直接查表路径，某一行的梯度由该 token 所有出现位置的贡献累加。若输入和输出权重绑定，同一行还会收到来自输出层的梯度。
 
-词元嵌入作为参数参与优化。句子向量通常是编码器的激活值，无需为每个句子单独拟合一行。冻结 $E$ 后仍可训练 Transformer，也可以冻结整个底座只训练投影。架构本身无法决定哪些参数会更新。
+Token embedding 作为参数参与优化。句子向量通常是编码器的激活值，无需为每个句子单独拟合一行。冻结 $E$ 后仍可训练 Transformer，也可以冻结整个底座只训练投影。架构本身无法决定哪些参数会更新。
 
 ## 3. 语言建模与检索的目标差异 {#_3-why-language-modeling-is-not-the-same-objective-as-retrieval}
 
-语言建模奖励准确预测词元。检索需要满足另一种关系。
+语言建模奖励准确预测 token。检索需要满足另一种关系。
 
 $$
 s(q,d^+)>s(q,d^-).
 $$
 
-语言建模损失没有直接约束任意池化和评分函数满足这个不等式。隐藏状态中存在的信息，可能需要任务专用预测头才能读出。[SBERT 第 1、5 节](https://aclanthology.org/D19-1410/)在句子相似度实验中观察到直接池化 BERT 的局限。结论需结合当时的模型和评价条件理解。
+语言建模损失没有直接约束任意 pooling 和评分函数满足这个不等式。隐藏状态中存在的信息，可能需要任务专用预测头才能读出。[SBERT 第 1、5 节](https://aclanthology.org/D19-1410/)在句子相似度实验中观察到直接 pooling BERT 的局限。结论需结合当时的模型和评价条件理解。
 
 ## 4. 句子与检索训练目标 {#_4-sentence-and-retrieval-objectives}
 

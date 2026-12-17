@@ -16,7 +16,7 @@ function navigation(zh) {
         text: t('Information Retrieval', '信息检索'),
         items: [
           {
-            text: t('1. Embedding models & dense retrieval', '1. 嵌入模型与稠密检索'),
+            text: t('1. Embedding models & dense retrieval', '1. Embedding 模型与 Dense Retrieval'),
             link: base + '/embeddings/',
             collapsed: true,
             items: [
@@ -27,14 +27,14 @@ function navigation(zh) {
             ]
           },
           { text: t('2. Lexical retrieval & BM25', '2. 词项检索与 BM25'), link: base + '/retrieval/bm25' },
-          { text: t('3. Documents, chunks & indexes', '3. 文档、分块与索引'), link: base + '/retrieval/indexes' },
-          { text: t('4. Hybrid search & reranking', '4. 混合检索与重排序'), link: base + '/retrieval/hybrid' },
+          { text: t('3. Documents, chunks & indexes', '3. 文档、Chunking 与索引'), link: base + '/retrieval/indexes' },
+          { text: t('4. Hybrid search & reranking', '4. Hybrid Search 与 Reranking'), link: base + '/retrieval/hybrid' },
           { text: t('5. Retrieval evaluation', '5. 检索评价'), link: base + '/retrieval/evaluation' },
-          { text: t('6. Retrieval-augmented generation', '6. 检索增强生成'), link: base + '/retrieval/rag' }
+          { text: t('6. Retrieval-augmented generation', '6. RAG'), link: base + '/retrieval/rag' }
         ]
       },
       {
-        text: t('Deployment & Agent Infrastructure', '部署与智能体基础设施'),
+        text: t('Deployment & Agent Infrastructure', '部署与 Agent 基础设施'),
         items: [
           { text: t('Overview', '概览'), link: base + '/deployment/' },
           { text: t('1. From code to a running service', '1. 从代码到运行中的服务'), link: base + '/deployment/running-service' }
@@ -56,7 +56,7 @@ export default defineConfig({
     root: { label: 'English', lang: 'en-US', themeConfig: navigation(false) },
     zh: {
       label: '简体中文', lang: 'zh-CN', title: '检索与表示',
-      description: '文本表示、信息检索算法、服务部署与智能体基础设施',
+      description: '文本表示、信息检索算法、服务部署与 Agent 基础设施',
       themeConfig: {
         ...navigation(true),
         docFooter: { prev: '上一篇', next: '下一篇' },
