@@ -1,54 +1,97 @@
 import { defineConfig } from 'vitepress'
 
+function navigation(zh) {
+  const t = (en, cn) => zh ? cn : en
+  const base = zh ? '/zh' : ''
+  return {
+    nav: [
+      { text: t('Contents', '目录'), link: base + '/' },
+      { text: t('Retrieval', '检索'), link: base + '/#information-retrieval' },
+      { text: t('Deployment', '部署'), link: base + '/deployment/' },
+      { text: t('References', '参考资料'), link: base + '/references' }
+    ],
+    sidebar: [
+      { text: t('Contents', '目录'), items: [{ text: t('Overview', '概览'), link: base + '/' }] },
+      {
+        text: t('Information Retrieval', '信息检索'),
+        items: [
+          {
+            text: t('1. Embedding models & dense retrieval', '1. 嵌入模型与稠密检索'),
+            link: base + '/embeddings/',
+            collapsed: true,
+            items: [
+              { text: t('Representations & encoding', '表示与编码'), link: base + '/embeddings/representations' },
+              { text: t('Training objectives', '训练目标'), link: base + '/embeddings/training-objectives' },
+              { text: t('Contrastive learning', '对比学习'), link: base + '/embeddings/contrastive-learning' },
+              { text: t('Similarity & retrieval', '相似度与检索'), link: base + '/embeddings/similarity-and-retrieval' }
+            ]
+          },
+          { text: t('2. Lexical retrieval & BM25', '2. 词项检索与 BM25'), link: base + '/retrieval/bm25' },
+          { text: t('3. Documents, chunks & indexes', '3. 文档、分块与索引'), link: base + '/retrieval/indexes' },
+          { text: t('4. Hybrid search & reranking', '4. 混合检索与重排序'), link: base + '/retrieval/hybrid' },
+          { text: t('5. Retrieval evaluation', '5. 检索评价'), link: base + '/retrieval/evaluation' },
+          { text: t('6. Retrieval-augmented generation', '6. 检索增强生成'), link: base + '/retrieval/rag' }
+        ]
+      },
+      {
+        text: t('Deployment & Agent Infrastructure', '部署与智能体基础设施'),
+        items: [
+          { text: t('Overview', '概览'), link: base + '/deployment/' },
+          { text: t('1. From code to a running service', '1. 从代码到运行中的服务'), link: base + '/deployment/running-service' }
+        ]
+      },
+      { text: t('Sources', '资料来源'), items: [{ text: t('Papers & documentation', '论文与技术文档'), link: base + '/references' }] }
+    ],
+    outline: { level: [2, 3], label: t('On this page', '本页目录') }
+  }
+}
+
 export default defineConfig({
-  lang: 'en-US',
   title: 'Retrieval & Representation',
   description: 'Text representation, retrieval algorithms and service infrastructure',
   base: (process.env.PAGES_BASE || '').replace(/\/$/, '') + '/',
   cleanUrls: false,
   markdown: { math: true },
+  locales: {
+    root: { label: 'English', lang: 'en-US', themeConfig: navigation(false) },
+    zh: {
+      label: '简体中文', lang: 'zh-CN', title: '检索与表示',
+      description: '文本表示、信息检索算法、服务部署与智能体基础设施',
+      themeConfig: {
+        ...navigation(true),
+        docFooter: { prev: '上一篇', next: '下一篇' },
+        sidebarMenuLabel: '章节目录', returnToTopLabel: '返回顶部',
+        darkModeSwitchLabel: '切换主题', langMenuLabel: '语言',
+        lightModeSwitchTitle: '切换到浅色模式', darkModeSwitchTitle: '切换到深色模式'
+      }
+    }
+  },
   themeConfig: {
-    siteTitle: 'Retrieval & Representation',
-    nav: [
-      { text: 'Contents', link: '/' },
-      { text: 'Retrieval', link: '/#information-retrieval' },
-      { text: 'Deployment', link: '/deployment/' },
-      { text: 'References', link: '/references' }
-    ],
-    sidebar: [
-      { text: 'Contents', items: [{ text: 'Overview', link: '/' }] },
-      {
-        text: 'Information Retrieval',
-        items: [
-          {
-            text: '1. Embedding models & dense retrieval',
-            link: '/embeddings/',
-            collapsed: true,
-            items: [
-              { text: 'Representations & encoding', link: '/embeddings/representations' },
-              { text: 'Training objectives', link: '/embeddings/training-objectives' },
-              { text: 'Contrastive learning', link: '/embeddings/contrastive-learning' },
-              { text: 'Similarity & retrieval', link: '/embeddings/similarity-and-retrieval' }
-            ]
-          },
-          { text: '2. Lexical retrieval & BM25', link: '/retrieval/bm25' },
-          { text: '3. Documents, chunks & indexes', link: '/retrieval/indexes' },
-          { text: '4. Hybrid search & reranking', link: '/retrieval/hybrid' },
-          { text: '5. Retrieval evaluation', link: '/retrieval/evaluation' },
-          { text: '6. Retrieval-augmented generation', link: '/retrieval/rag' }
-        ]
-      },
-      {
-        text: 'Deployment & Agent Infrastructure',
-        items: [
-          { text: 'Overview', link: '/deployment/' },
-          { text: '1. From code to a running service', link: '/deployment/running-service' }
-        ]
-      },
-      { text: 'Sources', items: [{ text: 'Papers & documentation', link: '/references' }] }
-    ],
-    outline: { level: [2, 3], label: 'On this page' },
-    search: { provider: 'local' },
-
+    search: {
+      provider: 'local',
+      options: {
+        // Index complete phrases and individual Chinese words.
+        miniSearch: { options: {
+          tokenize(text) {
+            const terms = text.split(/[\n\r\p{Z}\p{P}]+/u)
+            if (/\p{Script=Han}/u.test(text)) {
+              const segmenter = new Intl.Segmenter('zh', { granularity: 'word' })
+              for (const term of segmenter.segment(text)) {
+                if (term.isWordLike && /\p{Script=Han}/u.test(term.segment)) terms.push(term.segment)
+              }
+            }
+            return terms
+          }
+        } },
+        locales: { zh: { translations: {
+          button: { buttonText: '搜索', buttonAriaLabel: '搜索文档' },
+          modal: {
+            noResultsText: '没有找到相关内容', resetButtonTitle: '清空搜索',
+            displayDetails: '显示详细结果', backButtonTitle: '返回',
+            footer: { selectText: '选择', navigateText: '切换', closeText: '关闭' }
+          }
+        } } }
+      }
+    }
   }
 })

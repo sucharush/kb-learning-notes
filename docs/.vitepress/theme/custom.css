@@ -14,3 +14,26 @@
   padding: 0.6rem 0;
   max-width: 100%;
 }
+
+/* Keep the one-click switch visible outside the mobile menu. */
+.VPNavBar .VPNavBarTranslations { display: none; }
+.language-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  height: 34px;
+  margin-left: 10px;
+  padding: 0 8px;
+  border: 1px solid var(--vp-c-brand-1);
+  border-radius: 8px;
+  color: var(--vp-c-brand-1);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.language-link:hover, .language-link:focus-visible { background: var(--vp-c-brand-soft); }
+@media (max-width: 480px) {
+  .VPNavBar .VPNavBarTitle .title { font-size: 13px; }
+  .language-link { margin-left: 2px; }
+}
