@@ -17,8 +17,14 @@
 
 ## 部署与 Agent 基础设施 {#deployment-and-agent-infrastructure}
 
-- [服务接口、打包与 agent runtime](./deployment/index.md)
-- [运行 Python 服务](./deployment/running-service.md)
+| 章节 | 核心问题 |
+| --- | --- |
+| [从代码到运行中的服务](./deployment/running-service.md) | 函数返回后，为什么还能继续接收请求？ |
+| [部署与运行环境](./deployment/index.md) | 前端、后端和镜像分别在哪里？ |
+| [云网络与代理](./deployment/index.md#request-paths-and-access) | 请求怎样到达私有服务，又怎样访问外部资源？ |
+| [身份与授权](./deployment/index.md#identity) | 登录后，应用可以代表读者做什么？ |
+| [MCP 与 Agent Runtime](./deployment/index.md#tools-and-agent-runtimes) | 为什么发现工具后仍可能无法调用？ |
+| [环境隔离与发布](./deployment/index.md#delivery) | 本地验证、部署和上线分别证明什么？ |
 
 ## 资料来源 {#sources}
 
