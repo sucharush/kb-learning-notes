@@ -5,6 +5,7 @@ import './custom.css'
 
 // The Chinese deployment guide has more subsections than the English overview.
 const deploymentSections = new Map([
+  ['#overview', ''],
   ...['runtime', 'storage', 'delivery', 'environments', 'release']
     .map(id => ['#' + id, '#packaging-and-storage']),
   ...['network', 'proxies', 'egress', 'identity', 'credentials', 'oauth', 'secrets']
