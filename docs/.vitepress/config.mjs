@@ -36,16 +36,14 @@ function navigation(zh) {
       {
         text: t('Deployment & Agent Infrastructure', '部署与 Agent 基础设施'),
         items: [
-          { text: t('Overview', '概览'), link: zh ? '/zh/deployment/#overview' : '/deployment/' },
+          { text: t('Overview', '概览'), link: base + '/deployment/#overview' },
           { text: t('1. From code to a running service', '1. 从代码到运行中的服务'), link: base + '/deployment/running-service' },
-          ...(zh ? [
-            { text: '2. 部署与运行环境', link: '/zh/deployment/#http' },
-            { text: '3. 云网络与代理', link: '/zh/deployment/#request-paths-and-access' },
-            { text: '4. 身份与授权', link: '/zh/deployment/#identity' },
-            { text: '5. MCP 与 Agent Runtime', link: '/zh/deployment/#tools-and-agent-runtimes' },
-            { text: '6. 环境隔离与发布', link: '/zh/deployment/#delivery' },
-            { text: '7. 故障诊断', link: '/zh/deployment/#diagnosing-failures' }
-          ] : [])
+          { text: t('2. Deployment and runtimes', '2. 部署与运行环境'), link: base + '/deployment/#http' },
+          { text: t('3. Cloud networking and proxies', '3. 云网络与代理'), link: base + '/deployment/#request-paths-and-access' },
+          { text: t('4. Identity and authorization', '4. 身份与授权'), link: base + '/deployment/#identity' },
+          { text: t('5. MCP and agent runtimes', '5. MCP 与 Agent Runtime'), link: base + '/deployment/#tools-and-agent-runtimes' },
+          { text: t('6. Environment isolation and releases', '6. 环境隔离与发布'), link: base + '/deployment/#delivery' },
+          { text: t('7. Diagnosing failures', '7. 故障诊断'), link: base + '/deployment/#diagnosing-failures' }
         ]
       },
       { text: t('Sources', '资料来源'), items: [{ text: t('Papers & documentation', '论文与技术文档'), link: base + '/references' }] }

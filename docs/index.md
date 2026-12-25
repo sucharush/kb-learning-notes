@@ -21,8 +21,15 @@ The examples use a fictional library catalog.
 
 ## Deployment and agent infrastructure
 
-- [Service interfaces, packaging and agent runtimes](./deployment/index.md)
-- [Running a Python service](./deployment/running-service.md)
+| Chapter | Key question |
+| --- | --- |
+| [From code to a running service](./deployment/running-service.md) | Why can the service accept another request after the function returns? |
+| [Deployment and runtimes](./deployment/index.md#http) | Where do the frontend, backend and image live? |
+| [Cloud networking and proxies](./deployment/index.md#request-paths-and-access) | How does traffic reach a private service and how does that service reach external resources? |
+| [Identity and authorization](./deployment/index.md#identity) | What can an app do on a reader's behalf after sign-in? |
+| [MCP and agent runtimes](./deployment/index.md#tools-and-agent-runtimes) | Why might a tool be visible but unavailable to call? |
+| [Environment isolation and releases](./deployment/index.md#delivery) | What do local checks, deployment and release each establish? |
+| [Diagnosing failures](./deployment/index.md#diagnosing-failures) | Why might search fail when the page loads? |
 
 ## Sources
 
