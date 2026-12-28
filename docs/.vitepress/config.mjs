@@ -8,6 +8,7 @@ function navigation(zh) {
       { text: t('Contents', '目录'), link: base + '/' },
       { text: t('Retrieval', '检索'), link: base + '/#information-retrieval' },
       { text: t('Deployment', '部署'), link: base + '/deployment/' },
+      { text: t('Sessions', '会话'), link: base + '/sessions/' },
       { text: t('References', '参考资料'), link: base + '/references' }
     ],
     sidebar: [
@@ -44,6 +45,17 @@ function navigation(zh) {
           { text: t('5. MCP and agent runtimes', '5. MCP 与 Agent Runtime'), link: base + '/deployment/#tools-and-agent-runtimes' },
           { text: t('6. Environment isolation and releases', '6. 环境隔离与发布'), link: base + '/deployment/#delivery' },
           { text: t('7. Diagnosing failures', '7. 故障诊断'), link: base + '/deployment/#diagnosing-failures' }
+        ]
+      },
+      {
+        text: t('Session, State & Request Management', '会话、状态与请求管理'),
+        items: [
+          { text: t('Overview', '概览'), link: base + '/sessions/#overview' },
+          { text: t('1. Request and response', '1. 请求与响应'), link: base + '/sessions/#requests' },
+          { text: t('2. Session management', '2. 会话管理'), link: base + '/sessions/#sessions' },
+          { text: t('3. State management', '3. 状态管理'), link: base + '/sessions/#state' },
+          { text: t('4. Task and request lifecycle', '4. 任务与请求生命周期'), link: base + '/sessions/#tasks' },
+          { text: t('5. LLM conversation management', '5. 大模型对话管理'), link: base + '/sessions/#conversation' }
         ]
       },
       { text: t('Sources', '资料来源'), items: [{ text: t('Papers & documentation', '论文与技术文档'), link: base + '/references' }] }

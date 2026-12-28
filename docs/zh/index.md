@@ -27,6 +27,16 @@
 | [环境隔离与发布](./deployment/index.md#delivery) | 本地验证、部署和上线分别证明什么？ |
 | [故障诊断](./deployment/index.md#diagnosing-failures) | 页面能打开，为什么搜索仍会失败？ |
 
+## [会话、状态与请求管理](./sessions/index.md) {#sessions}
+
+| 章节 | 核心问题 |
+| --- | --- |
+| [请求与响应](./sessions/index.md#requests) | 一次提问为什么会产生多个 Request ID？ |
+| [会话管理](./sessions/index.md#sessions) | 重新登录后为什么能继续原来的对话？ |
+| [状态管理](./sessions/index.md#state) | 刷新后从哪里恢复，两个标签页同时编辑会怎样？ |
+| [任务与请求生命周期](./sessions/index.md#tasks) | 超时重试与重新生成有什么区别？ |
+| [大模型对话管理](./sessions/index.md#conversation) | 历史记录还在，模型为什么会忘记前文？ |
+
 ## 资料来源 {#sources}
 
 数值示例使用构造数据。理论出处与实现细节见[论文和技术文档](./references.md)。

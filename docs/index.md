@@ -31,6 +31,16 @@ The examples use a fictional library catalog.
 | [Environment isolation and releases](./deployment/index.md#delivery) | What do local checks, deployment and release each establish? |
 | [Diagnosing failures](./deployment/index.md#diagnosing-failures) | Why might search fail when the page loads? |
 
+## [Session, State & Request Management](./sessions/index.md) {#sessions}
+
+| Chapter | Key question |
+| --- | --- |
+| [Request and response](./sessions/index.md#requests) | Why can one question have several request IDs? |
+| [Session management](./sessions/index.md#sessions) | How can a conversation survive signing out? |
+| [State management](./sessions/index.md#state) | What survives a reload or concurrent edits in two tabs? |
+| [Task and request lifecycle](./sessions/index.md#tasks) | How does retrying after a timeout differ from regenerating? |
+| [LLM conversation management](./sessions/index.md#conversation) | Why can a model forget a detail that is still in the transcript? |
+
 ## Sources
 
 The numerical examples use constructed data. [Papers and documentation](./references.md) provide the theoretical and implementation references.
