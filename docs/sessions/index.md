@@ -6,25 +6,17 @@ import TaskTrace from '../.vitepress/theme/TaskTrace.vue'
 
 A reader asks a library assistant for books about the night sky. It lists *Night sky atlas* first and *Sky photography* second. The reader asks, “Is the second one good for learning photography?” Halfway through the reply, the page reloads.
 
-The reader is still signed in and the chat history is visible. **Has generation stopped? Would resending the question produce two answers? Will the next model call know what “the second one” refers to?**
+Reloading the page closes the connection that was delivering the answer. Does the work stop too?
 
-Each question concerns an object with its own lifetime.
-
-| Object | When it starts | What happens next |
-| --- | --- | --- |
-| HTTP request | A client makes one attempt | Once the response ends, checking progress takes another request |
-| Authentication session | A successful sign-in establishes a session | It can span many requests and page reloads |
-| Conversation | The app creates a thread and records relationships between messages | It can survive sign-out and a change of device |
-| Task | The service accepts a generation operation | It can outlive the submission request and browser connection |
-| Model context | The app assembles input for one model call | The next call needs the relevant information supplied or referenced again |
-
-In this design, the server stores conversations, a background task generates each answer and the browser can retrieve progress. The IDs, event numbers and status names below are application conventions.
+In this example, the server keeps generating in the background. The browser can ask how far it got. To see how that works, rewind to the moment the reader clicked Send.
 
 ## 1. Request and response {#requests}
 
 ### One question can involve many requests {#messages}
 
-Recall the [HTTP message structure](../deployment/index.md#http). The browser submits a follow-up in conversation `C7`. The service returns a task identifier first. These excerpts omit unrelated fields.
+In the [catalog example](../deployment/runtime.md#http), the browser sent one request and received two books. A chat reply may take longer. Here the server first acknowledges the question and assigns a number to the work. The browser can then use that number to check progress.
+
+Follow just two identifiers below. The browser tells the server which conversation to continue (C7). The server tells the browser which task to follow (T9).
 
 ```http
 POST /conversations/C7/turns HTTP/1.1
@@ -43,11 +35,15 @@ Content-Type: application/json
 {"taskId":"T9","status":"Pending"}
 ```
 
-- **Headers** carry metadata. The [Authorization header](https://www.rfc-editor.org/rfc/rfc6750.html#section-2.1) carries a bearer token. The key `K1` identifies the reader's intent to submit this turn once.
-- The **body** carries the follow-up in the request and the initial status in the response. [202 Accepted](https://www.rfc-editor.org/rfc/rfc9110.html#section-15.3.3) means the service accepted the request. The task could still fail.
-- **Query parameters** follow the question mark in a URL. For example, `GET /tasks/T9/events?after=12` asks for updates after event 12. URLs may appear in logs, so keep credentials out of them.
+The question appears in the request body. The response body says T9 is waiting to run (Pending). [202 Accepted](https://www.rfc-editor.org/rfc/rfc9110.html#section-15.3.3) confirms that the service accepted the work. The answer is still to come.
 
-Another common design uses `Set-Cookie` to store a **session ID** in a browser cookie. The browser sends it back in the `Cookie` header on eligible requests. The server uses the ID to look up the login session. A cookie is a mechanism for storing and sending data. A session ID is one value it can carry. The bearer example and cookie-based sign-in can be used independently.
+Suppose the browser later displays 12 pieces of text before the reload. If it kept those pieces, it can request the rest with `GET /tasks/T9/events?after=12`. The query parameter `after=12` tells the server where to resume. **This is a new request about the same task.**
+
+::: details What are the other fields for?
+The [Authorization header](https://www.rfc-editor.org/rfc/rfc6750.html#section-2.1) carries a bearer token that the service can validate. Keep credentials out of URLs, which may appear in logs.
+
+The app uses `Idempotency-Key: K1` to recognize another attempt to submit the same question. [Section 4](#idempotency) compares retrying and regenerating.
+:::
 
 ### Building a trusted request context {#request-context}
 
@@ -63,9 +59,11 @@ A **request context** holds information shared across the layers handling one re
 | Correlation ID | Links requests, background work and downstream logs for one operation | Can stay the same |
 | Idempotency key | Lets the service recognize a repeated submission, such as `K1` | Reuse the key for the same operation |
 
+::: details What should follow the request into another service?
 Pass the necessary correlation information explicitly across service boundaries. Each downstream service verifies the caller using credentials it can validate. [W3C Trace Context](https://www.w3.org/TR/trace-context/) describes one way to propagate tracing information. A trace identifier grants no access.
 
 A task may outlive the request. Save the minimum information needed to execute it, such as its owner, conversation and input message version. Recheck permissions as needed when the task runs. Avoid storing the original cookie or bearer token as long-lived task data.
+:::
 
 ## 2. Session management {#sessions}
 
@@ -84,18 +82,28 @@ The user ID identifies an account, the session ID identifies one sign-in session
 
 ### From creation to destruction {#session-lifecycle}
 
-Consider a login session held on the server.
+The earlier example used an access token. For a browser login, consider a common alternative. The server stores a login record and asks the browser to remember its ID in a **cookie**.
+
+The response uses the `Set-Cookie` header to set the value. On later requests that match the cookie rules, the browser sends it back in the `Cookie` header. This lets the server find the record even after a reload.
 
 1. **Create.** After authentication, generate a fresh, unpredictable session ID. Record the user, creation time and expiry. The browser can store the ID in a cookie with `Secure`, `HttpOnly` and an appropriate `SameSite` setting.
 2. **Restore.** On reload, the server checks the returned ID, expiration and revocation status. It can then load conversations the user may access.
 3. **Expire.** An idle timeout limits inactivity. An absolute timeout caps the lifetime from creation. The server enforces both limits.
 4. **Destroy.** At sign-out, invalidate the server record and clear the login cookie. Deleting chats, cancelling tasks and revoking sessions on other devices each follow their own rules.
 
-The [session management guide](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html) covers ID protection and invalidation. In [OAuth 2.0](../deployment/index.md#oauth), the client presents an **access token** to a resource API. If issued a **refresh token**, the client can present it to the authorization server to obtain a new access token while the grant remains valid. The refresh token can also expire or be revoked. Reloading a page, renewing credentials and restoring a chat are independent actions. [RFC 6749 §1.5](https://www.rfc-editor.org/rfc/rfc6749.html#section-1.5)
+::: details Does reloading the page refresh an access token?
+The [session management guide](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html) covers ID protection and invalidation.
+
+In [OAuth 2.0](../deployment/identity.md#oauth), the client presents an **access token** to a resource API. If issued a **refresh token**, the client can present it to the authorization server to obtain a new access token while the grant remains valid. The refresh token can also expire or be revoked. Reloading a page, renewing credentials and restoring a chat are independent actions. [RFC 6749 §1.5](https://www.rfc-editor.org/rfc/rfc6749.html#section-1.5)
+:::
 
 ### Where session state lives {#session-storage}
 
-**Stateful** and **stateless** depend on the boundary under discussion. If later requests must reach the process holding the login record, that process keeps state across requests. If any instance can handle the request using its credentials and a shared store, the application instances can be stateless even though the system retains sessions and conversations.
+Suppose two processes, A and B, take turns serving the website. The reader signs in through A. After the reload the next request goes to B. Can B find the login record?
+
+If only A kept the record in memory, later requests depend on A. That process is **stateful**.
+
+With a shared store, either process can look up the same session ID. The processes can be **stateless** across requests even though the system retains login state.
 
 | Session storage | What happens on restart or a change of instance? | Decision |
 | --- | --- | --- |
@@ -115,9 +123,15 @@ Suppose the server has saved 18 output fragments for task `T9`. The browser has 
 | Message history, selected branch and task status | Server-side state | Recheck access and fetch the records |
 | Reply on screen | Client view built from a server snapshot and updates | Resume from a known position in the same task |
 
-**Initialization** loads a snapshot. **Updates** append fragments in sequence. **Persistence** determines what survives a restart. **Synchronization** brings the client view up to date with the server.
+A **snapshot** is a copy of the reply at a known point. For example, a snapshot marked 18 contains the text through fragment 18. Which fragment should the browser ask for next?
 
-If the new snapshot includes fragments 1 through 18, apply only events from 19 onward. If the client kept the first 12 fragments, it can instead fetch the rest after 12. **The resume position must match the content actually retained.** Remembering 12 while losing the text would drop the opening. Ignore duplicate events by task and sequence number. On a gap, fetch missing events or reload the snapshot. A service without event history can restore only what it persisted.
+- If it loads the server snapshot through 18, continue at 19.
+- If it kept the first 12 pieces locally, it can ask for 13 onward.
+- If it kept only the number 12, starting at 13 would lose the opening. Fetch the saved text first.
+
+The starting copy **initializes** the display. Each new fragment **updates** it. Saving text beyond the life of the page is **persistence**. Bringing the browser up to date with the server is **synchronization**.
+
+Look for gaps and duplicates using the task ID and sequence number. If fragments are missing, request them or reload a snapshot. Recovery depends on the server or client retaining the text.
 
 ### Two tabs editing the same message {#concurrency}
 
@@ -207,7 +221,7 @@ M1 user → M2 assistant (B1, B2)
 
 ### Tool calls have state too {#tools}
 
-The [agent runtime](../deployment/index.md#tools-and-agent-runtimes) can look up B2 before answering. Each result needs to be matched to its call.
+The [agent runtime](../deployment/agents.md#loop) can look up B2 before answering. Each result needs to be matched to its call.
 
 ```text
 assistant  Tool Call    call_1   lookup(B2)

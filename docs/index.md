@@ -19,17 +19,17 @@ The examples use a fictional library catalog.
 | [5. Retrieval evaluation](./retrieval/evaluation.md) | How can recall double while reciprocal rank stays fixed? |
 | [6. Retrieval-augmented generation](./retrieval/rag.md) | Which parts of an answer does the evidence support? |
 
-## Deployment and agent infrastructure
+## [Deployment and agent infrastructure](./deployment/index.md) {#deployment-and-agent-infrastructure}
 
 | Chapter | Key question |
 | --- | --- |
 | [From code to a running service](./deployment/running-service.md) | Why can the service accept another request after the function returns? |
-| [Deployment and runtimes](./deployment/index.md#http) | Where do the frontend, backend and image live? |
-| [Cloud networking and proxies](./deployment/index.md#request-paths-and-access) | How does traffic reach a private service and how does that service reach external resources? |
-| [Identity and authorization](./deployment/index.md#identity) | What can an app do on a reader's behalf after sign-in? |
-| [MCP and agent runtimes](./deployment/index.md#tools-and-agent-runtimes) | Why might a tool be visible but unavailable to call? |
-| [Environment isolation and releases](./deployment/index.md#delivery) | What do local checks, deployment and release each establish? |
-| [Diagnosing failures](./deployment/index.md#diagnosing-failures) | Why might search fail when the page loads? |
+| [Deployment and runtimes](./deployment/runtime.md) | Where do the frontend, backend and image live? |
+| [Cloud networking and proxies](./deployment/network.md) | How does traffic reach a private service and how does that service reach external resources? |
+| [Identity and authorization](./deployment/identity.md) | What can an app do on a reader's behalf after sign-in? |
+| [MCP and agent runtimes](./deployment/agents.md) | Why might a tool be visible but unavailable to call? |
+| [Environment isolation and releases](./deployment/delivery.md) | What do local checks, deployment and release each establish? |
+| [Diagnosing failures](./deployment/diagnosis.md) | Why might search fail when the page loads? |
 
 ## [Session, State & Request Management](./sessions/index.md) {#sessions}
 

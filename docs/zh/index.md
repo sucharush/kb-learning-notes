@@ -15,17 +15,17 @@
 | [5. 检索评价](./retrieval/evaluation.md) | 为什么召回率翻倍，倒数排名却不变？ |
 | [6. RAG](./retrieval/rag.md) | 检索结果能支持答案中的哪些陈述？ |
 
-## 部署与 Agent 基础设施 {#deployment-and-agent-infrastructure}
+## [部署与 Agent 基础设施](./deployment/index.md) {#deployment-and-agent-infrastructure}
 
 | 章节 | 核心问题 |
 | --- | --- |
 | [从代码到运行中的服务](./deployment/running-service.md) | 函数返回后，为什么还能继续接收请求？ |
-| [部署与运行环境](./deployment/index.md#http) | 前端、后端和镜像分别在哪里？ |
-| [云网络与代理](./deployment/index.md#request-paths-and-access) | 请求怎样到达私有服务，又怎样访问外部资源？ |
-| [身份与授权](./deployment/index.md#identity) | 登录后，应用可以代表读者做什么？ |
-| [MCP 与 Agent Runtime](./deployment/index.md#tools-and-agent-runtimes) | 为什么发现工具后仍可能无法调用？ |
-| [环境隔离与发布](./deployment/index.md#delivery) | 本地验证、部署和上线分别证明什么？ |
-| [故障诊断](./deployment/index.md#diagnosing-failures) | 页面能打开，为什么搜索仍会失败？ |
+| [部署与运行环境](./deployment/runtime.md) | 前端、后端和镜像分别在哪里？ |
+| [云网络与代理](./deployment/network.md) | 请求怎样到达私有服务，又怎样访问外部资源？ |
+| [身份与授权](./deployment/identity.md) | 登录后，应用可以代表读者做什么？ |
+| [MCP 与 Agent Runtime](./deployment/agents.md) | 为什么发现工具后仍可能无法调用？ |
+| [环境隔离与发布](./deployment/delivery.md) | 本地验证、部署和上线分别证明什么？ |
+| [故障诊断](./deployment/diagnosis.md) | 页面能打开，为什么搜索仍会失败？ |
 
 ## [会话、状态与请求管理](./sessions/index.md) {#sessions}
 

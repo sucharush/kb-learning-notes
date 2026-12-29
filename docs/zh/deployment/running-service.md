@@ -2,67 +2,112 @@
 import { withBase } from 'vitepress'
 </script>
 
-# 从 Python 代码到运行中的服务
+# 从 Python 代码到运行中的服务 {#from-python-code-to-a-running-service}
 
-读者在图书馆目录搜索 **night sky**（夜空）。运行一次脚本可以得到两个匹配。五分钟后另一位读者也想搜索，什么需要一直运行？
+假设你已经写好了一个函数 `retrieve("night sky", 2)`，能从图书馆目录里找出两本书。现在你想让另一个程序也能搜书，而且五分钟后再搜一次时，不必重新启动 Python。
 
-检索函数可能几毫秒就返回。**服务端进程**在两次请求之间保持监听套接字开启。这两个生命周期的区别解释了为什么服务空闲时仍然能接收新请求。
+先看运行目录服务后，两个终端里分别会出现什么。暂时不用执行命令。
 
-## 一个程序，两种生命周期 {#one-program-two-lifetimes}
-
-**程序**是一组指令。**进程**是程序的一次执行，拥有进程编号（PID）、内存和打开的文件等资源。**服务**是提供给调用者的能力。示例由一个进程提供目录服务，大型服务则可能替换多个进程而保持对外地址不变。
-
-| 事件 | 一次性搜索 | 目录服务 |
-| --- | --- | --- |
-| 启动 | 加载目录 | 加载目录并开启监听 |
-| 输入 | 脚本参数 | 客户端请求 |
-| 函数返回后 | 打印结果并退出 | 发送结果并继续等待 |
-| 下次搜索 | 启动新进程 | 复用当前进程 |
-
-### 按下回车后发生什么 {#what-happens-after-pressing-return}
-
-执行 `python3 app.py` 时，Shell 通常按 `PATH` 查找命令。操作系统启动选中的解释器进程。Python 把文件作为主模块执行，导入依赖、构建目录、定义函数和处理器。最后由 `if __name__ == "__main__"` 调用 `main()`。其他脚本导入此文件时会跳过最后一步。
-
-**Runtime** 包括 Python 解释器及执行机制。**Runtime environment** 还包括解释器版本、可导入的包、工作目录、继承的环境变量和可访问文件。**宿主机**提供操作系统和资源。同一份源码换一个解释器后，可能因导入失败而根本没有机会打开套接字。
-
-Shell 会把初始环境传给进程。执行 `PORT=8010 python3 app.py` 时，它为这条命令提供一个字符串。程序在启动时将其转换成整数。在另一个终端修改变量不会移动已有监听器。
-
-## 监听端口的含义 {#what-a-listening-port-does}
-
-客户端发起通信，服务端接受请求。这里由同一台计算机上的 curl 和 Python 分别扮演两个角色。
+**终端 A** 启动服务，打印一行信息后停在那里。
 
 ```text
-curl process                           Python process
-temporary client port                  listener on 127.0.0.1:8000
-        |                                      |
-        |---------- TCP connection ----------->| accept
-        |---------- GET /search?q=night+sky -->| retrieve(...)
-        |<--------- HTTP 200 + JSON -----------| return matches
-        |                                      |
-      exits                           waits for another client
+$ python3 app.py
+PID 12345 listening at http://127.0.0.1:8000
 ```
 
-IP 地址标识网络目的地。TCP 端口帮助操作系统把连接交给对应套接字。在 `http://127.0.0.1:8000/search?q=night+sky` 中，地址和端口将客户端引向服务端。建立连接后，HTTP 路径和查询参数才告诉处理器做什么。健康检查和搜索共用 8000 端口。
+**终端 B** 用命令行工具 `curl` 访问这个地址，在末尾补上要执行的搜索。
 
-构造 `HTTPServer` 时，程序请求操作系统把套接字绑定（bind）到本地地址和端口，然后监听（listen）。接受连接（accept）会得到另一个已连接套接字，原监听套接字继续可用。示例依次处理请求，即使端口仍在监听，慢客户端也可能拖慢下一个请求。
+```sh
+curl 'http://127.0.0.1:8000/search?q=night+sky'
+```
 
-操作系统可以挂起等待中的线程，直到活动或超时将它唤醒。空闲服务因此只需少量 CPU。`serve_forever()` 使主执行路径留在循环里。
+终端 B 收到了两本书的记录，已经可以输入下一条命令。终端 A 仍然没有回到命令提示符。如果再执行一次搜索，它还会回应。
+
+## 同一个函数，谁在等下一次搜索？ {#one-program-two-lifetimes}
+
+`app.py` 是保存在磁盘上的**程序**。执行它时，操作系统会为这次运行分配内存和一个编号。这次运行叫作**进程**，示例里的 `12345` 就是进程编号（PID）。
+
+如果脚本只调用一次 `retrieve`，打印完书名就可以退出。目录服务多做了一件事。它在检索函数外面放了一个循环。
+
+```text
+等待请求 → 读出搜索词 → 调用 retrieve → 发回书目
+   ↑                                      │
+   └──────────────────────────────────────┘
+```
+
+本例中，`curl` 主动发出请求，扮演**客户端**。运行 `app.py` 的 Python 进程等待并处理请求，扮演**服务端**。它们在同一台电脑上，也能分工合作。
+
+### 为什么终端 A 看上去停住了？ {#what-happens-after-pressing-return}
+
+启动时，Python 加载三条书目，随后执行 `main()`。其中的 `serve_forever()` 使程序留在上面的循环里。没有请求时，操作系统可以让它休眠，等有连接到来再唤醒它。因此，等待期间几乎不占用 CPU 也很正常。
+
+**这次检索返回两本书，服务端进程则留下来等待下一位读者。** 这个持续可用的搜索能力就是这里说的服务。
+
+## 读懂搜索地址 {#what-a-listening-port-does}
+
+终端 B 里只有一条命令。它怎么知道应该去找终端 A 里的程序？先把地址拆开。
+
+```text
+http://127.0.0.1:8000/search?q=night+sky
+       └───┬───┘ └─┬┘└────────┬────────┘
+        到哪里     端口      想做什么
+```
+
+### 第一步，去哪里找服务？ {#address}
+
+`127.0.0.1` 是这条命令里的 **IP 地址**。在这个例子里，它告诉 `curl` 把连接发往哪里。这个地址有一个特殊含义，叫作**回环地址**。发往它的通信会回到发起连接的这台电脑，不用经过外部网络。
+
+这就解释了两个终端为什么可以在没有互联网的情况下完成实验。但同一台电脑上还运行着许多程序，接下来该把连接交给谁？
+
+### 第二步，为什么需要 8000？ {#port}
+
+本例里的 `http://` 表示双方用 HTTP 交换请求和响应。为了传递这些消息，`curl` 会先建立一条 **TCP 连接**。可以先把它理解为双方按顺序收发数据的通道。
+
+建立连接时，`curl` 除了指定 IP 地址，还指定了冒号后面的数字 `8000`。这个数字就是**目标 TCP 端口**。假设本机还有另一个服务在 `8010` 等待，那么只改一个数字，连接就会去找另一个服务。
+
+为什么由操作系统来做这个选择？两个程序都在使用同一台电脑的网络功能。操作系统负责管理这些连接，知道哪些程序已经申请在哪个地址和端口等待。它可以据此找到接收新连接的程序。`curl` 无需知道 Python 的 PID。
+
+启动信息中的 `listening at` 就表示 Python 已经请操作系统在 `127.0.0.1:8000` 等待新连接。这叫作**监听**。此时还没有人搜书。
+
+::: details 这里的套接字（Socket）是什么？
+程序通过操作系统提供的通信端点来收发数据。这个端点叫作套接字。端口是一个数字，套接字则是程序可以实际操作的对象。
+
+本例中，Python 的 `HTTPServer` 创建一个套接字，把它与 `127.0.0.1:8000` 关联起来（bind），再让它等待新连接（listen）。
+
+当 `curl` 连上来时，服务端接受连接（accept），得到一个专门和这次客户端通信的套接字。原来的监听套接字仍然可以等下一次连接。示例程序依次处理请求。
+:::
+
+### 第三步，连上之后要做什么？ {#path}
+
+现在换两条命令。注意前半段完全相同。
+
+```sh
+curl 'http://127.0.0.1:8000/health'
+curl 'http://127.0.0.1:8000/search?q=night+sky'
+```
+
+两次连接都找到了同一个 Python 服务。接下来，Python 读取 HTTP 请求里的**路径**，决定运行哪段代码。
+
+- 看到 `/health`，它直接回答 `{"status": "ok"}`。这条请求只检查服务能否回应。
+- 看到 `/search`，它读取问号后面名为 `q` 的参数。示例把 `night+sky` 解码为 `night sky`，交给 `retrieve`，再用 JSON 文本返回书目。
+
+所以健康检查成功时，我们知道程序能回答 `/health`。至于它能不能找到那两本书，还要实际搜一次。
 
 ## 实验：从两个终端观察服务 {#lab-·-observe-a-service-from-two-terminals}
 
-使用 Python 3.9 或更新版本，准备两个能运行 curl、lsof 和 ps 的终端。<a :href="withBase('/labs/catalog/app.py')" download="app.py">下载 app.py</a>，也可以复制下方源码。将文件保存到空目录，在两个终端进入该目录。示例只使用标准库和三条虚构书目，HTTP 服务仅用于本地实验。
+准备 Python 3.9 或更新版本和 `curl`。<a :href="withBase('/labs/catalog/app.py')" download="app.py">下载 app.py</a>，放进一个空目录，打开两个终端并进入这个目录。示例只用 Python 标准库，供本机实验使用。
 
-::: details 完整 Python 源码
+::: details 查看完整源码
 <<< ../../public/labs/catalog/app.py
 :::
 
-### 1. 确认直接调用的结果 {#_1-establish-the-direct-result}
+### 1. 直接调用函数 {#_1-establish-the-direct-result}
 
 ```sh
 python3 -c 'from app import retrieve; print(retrieve("night sky", 2))'
 ```
 
-预期顺序是 **B1**（Night sky atlas，2 分）、**B2**（Sky photography，1 分）。得分是不同共有单词的数量。Garden birds 没有匹配项。命令导入函数，调用后结束，因此立即返回提示符。
+结果里，*Night sky atlas*（B1）匹配两个词，*Sky photography*（B2）匹配一个词。这条命令只导入函数并调用一次，运行完就退出了。
 
 ### 2. 在终端 A 启动服务 {#_2-start-the-service-in-terminal-a}
 
@@ -70,23 +115,27 @@ python3 -c 'from app import retrieve; print(retrieve("night sky", 2))'
 PORT=8000 python3 app.py
 ```
 
-启动行显示 PID 和监听网址。保持此终端运行。套接字成功绑定后才会显示这行。若端口已占用，可选空闲端口，例如 8010，并替换后续命令中的端口。
+`PORT` 是启动时传给程序的一个设置，叫作**环境变量**。程序会读取它来决定监听哪个端口。省略这个设置时，示例也默认使用 8000。
 
-### 3. 在终端 B 检查监听状态 {#_3-inspect-the-listener-in-terminal-b}
+确认出现 `listening at`。记下实际的 PID，让终端 A 保持运行。如果 8000 已被占用，可以换成空闲的 8010，并同步修改下面的命令。
+
+### 3. 看看谁在监听（可选） {#_3-inspect-the-listener-in-terminal-b}
+
+在提供 `lsof` 和 `ps` 的系统上，可以在终端 B 执行以下命令。也可以直接跳到下一步。
 
 ```sh
 lsof -nP -iTCP:8000 -sTCP:LISTEN
 ```
 
-找到 `127.0.0.1:8000 (LISTEN)`，核对 PID 是否与终端 A 相同。用实际 PID 替换下方的 12345。
+找到含有 `127.0.0.1:8000 (LISTEN)` 的一行。它的 PID 应当和终端 A 一致。想查看这个进程已运行多久，可以把下面的 `12345` 换成实际 PID。
 
 ```sh
-ps -p 12345 -o pid,ppid,etime,command
+ps -p 12345 -o pid,etime,command
 ```
 
-第一条命令找出套接字所属进程。第二条显示进程、父进程、已运行时间和启动命令。进程可以在绑定端口之前就存在，这两项观察回答不同的问题。
+### 4. 在终端 B 改变请求内容 {#_4-make-three-requests}
 
-### 4. 发送三次请求 {#_4-make-three-requests}
+`curl` 加上 `-i` 会同时显示服务端返回的状态码等信息。
 
 ```sh
 curl -i 'http://127.0.0.1:8000/health'
@@ -94,47 +143,39 @@ curl -i 'http://127.0.0.1:8000/search?q=night+sky'
 curl -i 'http://127.0.0.1:8000/search'
 ```
 
-| 请求 | 预期结果 | 说明 |
-| --- | --- | --- |
-| 健康检查 | 200 与 `{"status": "ok"}` | 处理器能响应 |
-| 带关键词搜索 | 200，顺序仍为 B1、B2 | 检索已运行，JSON 编码保留了结果 |
-| 缺少查询词 | 400 与 `{"error": "Supply q"}` | 服务可达，但拒绝了输入 |
+| 请求 | 预期结果 |
+| --- | --- |
+| 健康检查 | 200，服务能回应 |
+| 带关键词搜索 | 200，仍然是 B1、B2 |
+| 省略关键词 | 400，正文为 `{"error": "Supply q"}` |
 
-观察终端 A 的访问日志，再次检查监听状态。每个 curl 进程收到结果后就退出，服务端 PID 保持不变。健康检查没有调用检索，不能单凭它判断搜索是否正常。
+观察终端 A。三次请求各留下一条访问记录，包括最后一次。虽然搜索失败，Python 仍然收到了请求，并告诉我们少了参数。
 
-### 5. 停止进程，检查通信边界 {#_5-stop-the-process-and-test-the-boundary}
+### 5. 停止服务，再试一次 {#_5-stop-the-process-and-test-the-boundary}
 
-在终端 A 按 **Ctrl+C**。前台进程收到中断，Python 抛出 `KeyboardInterrupt`。`main()` 捕获异常后退出上下文，服务关闭套接字。在终端 B 重复检查。
+在终端 A 按 **Ctrl+C**，再在终端 B 执行下面的命令。
 
 ```sh
-lsof -nP -iTCP:8000 -sTCP:LISTEN
 curl -i --connect-timeout 2 'http://127.0.0.1:8000/health'
 ```
 
-如果没有新监听器，第一条命令应找不到匹配行，第二条通常显示连接被拒绝。这次失败发生在 HTTP 响应之前。之前的 400 则说明服务端已经收到并处理了请求。
+若没有其他程序接手这个端口，通常会看到连接被拒绝。这一次连 HTTP 状态码都没有，因为已经没有服务在这里接收连接。
 
-**变式**　用 `PORT=8010 python3 app.py` 重启，预测两个端口各自的结果，再发送请求。实验后用 Ctrl+C 停止服务。
+## 换到另一台机器会怎样？ {#what-changes-on-another-machine}
 
-## 换到远端机器后会怎样 {#what-changes-on-another-machine}
+假设你把 `app.py` 复制到远端机器上并启动，电脑上只留下 `curl`。原命令里的 `127.0.0.1` 仍然指向你的电脑。常见的主机名 `localhost` 也指向调用方自己的网络环境。
 
-假设 Python 移到远端，curl 留在本地。`localhost` 指调用方自己的网络环境，通常解析为 IPv4 回环地址 `127.0.0.1` 或 IPv6 回环地址 `::1`。示例只绑定 IPv4 回环，因此命令中显式使用该地址。
-
-| 客户端 | 目标 | 仅远端运行示例时 |
-| --- | --- | --- |
-| 远端终端 | 远端回环地址 | 可以连接 |
-| 本地终端 | 本地回环地址 | 在本机寻找监听器 |
-| 本地终端 | 远端网络 IP | 只绑定回环的监听器无法接收 |
-
-远程部署需要可达的服务地址、允许访问的路由和接收流量的监听器或代理。远端还需要自己的 runtime environment、配置和数据，检索函数则可以保持不变。
+即使知道远端机器的网络 IP，直接替换地址也还不够。示例程序只在远端机器自己的回环地址上等待，只有那台机器上的程序能直接连到它。要让读者从浏览器访问，我们需要一个读者能到达的服务入口。
 
 ## 判断连接故障 {#interpreting-connection-failures}
 
-一个客户端收到 404，另一个连接被拒绝。哪一个到达了 HTTP 服务？又如何确认回答请求的是目标 Python 进程？对照监听器 PID 和访问日志，再解释状态码。
+现在试着预测一下。如果只把 `/search` 拼错，本例会返回 404。如果只把 `8000` 改成没人监听的端口，终端 A 还会出现访问记录吗？
 
-参见[进程与 HTTP](./index.md#http)。
+::: details 对照答案
+拼错路径时请求已经到达 Python，它会记录这次请求并返回 404。端口上没有监听者时，连接就没有建立，原来的 Python 服务也看不到这次请求。
+:::
 
 ## 延伸阅读 {#further-reading}
 
-- [Python 命令行执行](https://docs.python.org/3/using/cmdline.html)与[进程环境](https://docs.python.org/3/library/os.html#os.environ)
-- [套接字编程指南](https://docs.python.org/3/howto/sockets.html)
+- [Python 套接字编程指南](https://docs.python.org/3/howto/sockets.html)
 - [HTTPServer 和请求处理器](https://docs.python.org/3/library/http.server.html)与[服务循环](https://docs.python.org/3/library/socketserver.html#socketserver.BaseServer.serve_forever)

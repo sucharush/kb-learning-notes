@@ -4,89 +4,138 @@ import { withBase } from 'vitepress'
 
 # From Python Code to a Running Service
 
-A reader searches a library catalog for **night sky**. Running a Python script once gives the reader two matches. What has to stay alive so a second reader can search five minutes later?
+Suppose you have a function, `retrieve("night sky", 2)`, that finds two books in a library catalog. You want another program to search the same catalog now and again in five minutes, without starting Python twice.
 
-The retrieval function can finish in milliseconds. The **server process** keeps a listening socket open between requests. This difference in lifetimes explains why a program can be idle, responsive and still running.
+First, look at what you would see in two terminals. You can try the commands later in the lab.
 
-## One program, two lifetimes
-
-A **program** is a set of instructions. A **process** is one execution of those instructions, with a process ID (PID), memory and resources such as open files. A **service** is a capability made available to callers. Here one process provides the catalog service. A larger service could use several processes and replace them while keeping its public address.
-
-| Event | One-off search | Catalog server |
-| --- | --- | --- |
-| Startup | Load the catalog | Load the catalog and open a listener |
-| Input | An argument in the script | A request from a client |
-| After the function returns | Print matches and exit | Send matches and wait again |
-| Next search | Start another process | Reuse the running process |
-
-### What happens after pressing Return?
-
-When you run `python3 app.py`, the shell resolves the command, usually through `PATH`. The operating system starts the selected interpreter in a process. Python executes the file as the main module, imports its dependencies, constructs the catalog and defines the function and handler. The guard `if __name__ == "__main__"` then calls `main()`. Importing the same file from another script skips that last call.
-
-The **runtime** here is the Python interpreter and its execution machinery. The **runtime environment** includes the interpreter version, importable packages, working directory, inherited environment variables and accessible files. The **host** supplies the operating system and resources. Identical source can fail before opening a socket if a different interpreter cannot import a dependency.
-
-The shell passes a process its starting environment. In `PORT=8010 python3 app.py`, the shell supplies a string for that command. The program converts it to an integer once at startup. Changing a variable in another terminal leaves the running listener where it was.
-
-## What a listening port does
-
-A client initiates communication. A server accepts incoming requests. Here curl and Python play those roles on the same computer.
+**Terminal A** starts the service, prints one line and appears to pause.
 
 ```text
-curl process                           Python process
-temporary client port                  listener on 127.0.0.1:8000
-        |                                      |
-        |---------- TCP connection ----------->| accept
-        |---------- GET /search?q=night+sky -->| retrieve(...)
-        |<--------- HTTP 200 + JSON -----------| return matches
-        |                                      |
-      exits                           waits for another client
+$ python3 app.py
+PID 12345 listening at http://127.0.0.1:8000
 ```
 
-An IP address identifies a network destination. A TCP port helps the operating system direct an incoming connection to the appropriate socket. In `http://127.0.0.1:8000/search?q=night+sky`, the address and port get the client to the server. The HTTP path and query tell the handler what to do **after** the connection is established. Both search and health checks use port 8000.
+**Terminal B** uses a command-line tool called `curl` to contact the address in that line, adding a search at the end.
 
-In this example, constructing `HTTPServer` asks the OS to **bind** a socket to the local address and port and **listen** for connections. The server loop waits for activity. Accepting a connection yields a separate connected socket. The listening socket remains available for future connections. The example handles requests sequentially, so one slow client can delay the next even while the port is listening.
+```sh
+curl 'http://127.0.0.1:8000/search?q=night+sky'
+```
 
-The OS can suspend the waiting thread until activity or a timeout wakes it. An idle server can therefore consume little CPU. The call to `serve_forever()` keeps the main execution path inside that loop.
+Terminal B receives two book records and is ready for another command. Terminal A still has no prompt. Run the search again and it answers again.
 
-## Lab · Observe a service from two terminals
+## One program, two lifetimes {#one-program-two-lifetimes}
 
-Use Python 3.9 or newer and two terminal sessions with curl, lsof and ps. <a :href="withBase('/labs/catalog/app.py')" download="app.py">Download app.py</a> or use the source below. Save it in an empty folder and open both terminals there. The example uses only the Python standard library and a fictional three-book catalog. Its HTTP server is intended for a local experiment.
+The file `app.py` is a **program** saved on disk. When you run it, the operating system gives that execution memory and an identifying number. One running instance is a **process**. Here its process ID (PID) is `12345`.
 
-::: details Complete Python source
+A script that calls `retrieve` once can print the titles and exit. The catalog server wraps the same function in a loop.
+
+```text
+Wait for a request → Read query → Call retrieve → Send books
+        ↑                                            │
+        └────────────────────────────────────────────┘
+```
+
+In this exchange, `curl` plays the **client** by asking for a search. The Python process running `app.py` plays the **server** by waiting for requests and answering them. Both programs run on the same computer.
+
+### Why does terminal A appear to pause? {#what-happens-after-pressing-return}
+
+At startup, Python loads three catalog entries and calls `main()`. Inside it, `serve_forever()` keeps the program in the loop above. While there is no work, the operating system can let the program sleep and wake it when a connection arrives. Waiting takes very little CPU time.
+
+**The function returns two books. The process stays alive for the next reader.** The search capability that remains available is the service.
+
+## Reading the search address {#what-a-listening-port-does}
+
+How does the command in terminal B find the program in terminal A? Start with the address.
+
+```text
+http://127.0.0.1:8000/search?q=night+sky
+       └───┬───┘ └─┬┘└────────┬────────┘
+         where    port     what to do
+```
+
+### Step 1. Where should curl connect? {#address}
+
+The **IP address** in this command is `127.0.0.1`. It tells `curl` where to direct the connection. This particular address has a special meaning. It is a **loopback address**, so traffic sent there stays on the computer that initiated the connection.
+
+That explains why the lab works without an internet connection. But many programs run on the same computer. Which one should receive this connection?
+
+### Step 2. Why include 8000? {#port}
+
+The prefix `http://` tells the two programs to exchange HTTP requests and responses. In this lab, `curl` first opens a **TCP connection** to carry those messages. Think of it as a channel over which the two programs can send and receive bytes in order.
+
+When connecting, `curl` specifies both the IP address and the number after the colon, `8000`. This number is the **destination TCP port**. If another service were waiting on port `8010` at the same address, changing just that number would connect to the other service.
+
+Why does the operating system make this choice? Both programs use the same computer's networking facilities. The operating system manages connections and keeps track of which programs have asked to wait at each address and port. It can direct a new connection to the right program. The client never needs to know Python's PID.
+
+The words `listening at` in terminal A mean that Python has asked the operating system to wait for new connections at `127.0.0.1:8000`. This is **listening**. No one has searched yet.
+
+::: details Where does a socket fit in?
+A socket is a communication endpoint that the operating system makes available to a program. A port is a number. A socket is an object a program can use.
+
+Here Python's `HTTPServer` creates a socket, associates it with `127.0.0.1:8000` (bind) and prepares to receive connections (listen).
+
+When `curl` connects, the server accepts the connection and gets a separate socket for communicating with this client. The listening socket remains available for the next connection. The example handles requests one at a time.
+:::
+
+### Step 3. What should the server do? {#path}
+
+Compare the two commands below. Both start with exactly the same address and port.
+
+```sh
+curl 'http://127.0.0.1:8000/health'
+curl 'http://127.0.0.1:8000/search?q=night+sky'
+```
+
+Both connections reach the same Python server. Python now reads the **path** in the HTTP request to choose which code to run.
+
+- For `/health`, it replies `{"status": "ok"}` directly. This checks whether the service can respond.
+- For `/search`, it reads the parameter named `q` after the question mark. The example decodes `night+sky` as `night sky`, calls `retrieve` and returns the records as JSON text.
+
+A successful health check tells us the program can answer `/health`. To learn whether it can find the two books, we still need to search.
+
+## Lab · Observe a service from two terminals {#lab-·-observe-a-service-from-two-terminals}
+
+Use Python 3.9 or newer and `curl`. <a :href="withBase('/labs/catalog/app.py')" download="app.py">Download app.py</a> into an empty directory. Open two terminals in that directory. The example uses only the standard library and is intended for local use.
+
+::: details View the complete source
 <<< ../public/labs/catalog/app.py
 :::
 
-### 1. Establish the direct result
+### 1. Call the function directly {#_1-establish-the-direct-result}
 
 ```sh
 python3 -c 'from app import retrieve; print(retrieve("night sky", 2))'
 ```
 
-Expect **B1** (Night sky atlas, score 2) followed by **B2** (Sky photography, score 1). The score counts distinct shared words. Garden birds shares none. The prompt returns immediately because the command imports the function, calls it and finishes.
+*Night sky atlas* (B1) matches two words and *Sky photography* (B2) matches one. The command imports the function, calls it once and exits.
 
-### 2. Start the service in terminal A
+### 2. Start the service in terminal A {#_2-start-the-service-in-terminal-a}
 
 ```sh
 PORT=8000 python3 app.py
 ```
 
-The startup line reports a PID and the listening URL. Leave this terminal running. The line appears only after the socket has been bound successfully. If port 8000 is occupied, choose a free port such as 8010 and substitute it throughout the lab.
+`PORT` is a setting passed to the program at startup, called an **environment variable**. The program reads it to choose a listening port. If you leave it out, this example defaults to 8000.
 
-### 3. Inspect the listener in terminal B
+Look for `listening at`, note the actual PID and leave the program running. If 8000 is busy, choose a free port such as 8010 and change the commands below to match.
+
+### 3. Check who is listening (optional) {#_3-inspect-the-listener-in-terminal-b}
+
+On systems with `lsof` and `ps`, try the following in terminal B. You can also skip ahead to the requests.
 
 ```sh
 lsof -nP -iTCP:8000 -sTCP:LISTEN
 ```
 
-Find the row with `127.0.0.1:8000 (LISTEN)`. Compare its PID with terminal A. Replace 12345 below with that PID.
+Find the row containing `127.0.0.1:8000 (LISTEN)`. Its PID should match terminal A. To see how long that process has been running, replace `12345` below with the actual PID.
 
 ```sh
-ps -p 12345 -o pid,ppid,etime,command
+ps -p 12345 -o pid,etime,command
 ```
 
-The first command links a socket to its owner. The second shows the process, its parent, elapsed time and launch command. A process can exist before it binds a port, so these observations answer different questions.
+### 4. Change the request in terminal B {#_4-make-three-requests}
 
-### 4. Make three requests
+The `-i` option makes `curl` show the status code and response headers as well as the result.
 
 ```sh
 curl -i 'http://127.0.0.1:8000/health'
@@ -94,47 +143,39 @@ curl -i 'http://127.0.0.1:8000/search?q=night+sky'
 curl -i 'http://127.0.0.1:8000/search'
 ```
 
-| Request | Expected observation | What it establishes |
-| --- | --- | --- |
-| Health | 200 and `{"status": "ok"}` | The handler can respond |
-| Search with terms | 200 and the same B1, B2 ranking | The request reached retrieval and the result survived JSON encoding |
-| Search without terms | 400 and `{"error": "Supply q"}` | A reachable server rejected the input |
+| Request | Expected result |
+| --- | --- |
+| Health check | 200, the service can respond |
+| Search with terms | 200, the same B1 and B2 ranking |
+| Search without terms | 400 with `{"error": "Supply q"}` |
 
-Watch the access log in terminal A. Repeat the listener inspection. Each curl process exits after receiving its response, while the same server PID remains. The health handler never calls retrieval, so a successful health response alone gives limited evidence about search.
+Look at terminal A. All three requests left a log entry, including the last one. Python received the request and explained which parameter was missing.
 
-### 5. Stop the process and test the boundary
+### 5. Stop the server and try again {#_5-stop-the-process-and-test-the-boundary}
 
-Press **Ctrl+C** in terminal A. The foreground process receives an interrupt. Python raises `KeyboardInterrupt`, the handler in `main()` returns control to the context manager, and the server closes its socket. In terminal B, repeat the checks.
+Press **Ctrl+C** in terminal A, then run this command in terminal B.
 
 ```sh
-lsof -nP -iTCP:8000 -sTCP:LISTEN
 curl -i --connect-timeout 2 'http://127.0.0.1:8000/health'
 ```
 
-With no replacement listener, expect no matching row and typically a refused connection. Compare this with the earlier 400. A refusal happens before HTTP can carry a response. A 400 means a server processed enough of the request to reject it.
+If nothing else has taken over the port, expect a connection refusal. This time there is no HTTP status code because no service is there to accept the connection.
 
-**Try one variation.** Restart with `PORT=8010 python3 app.py` and compare the two ports. Predict the results before sending either request. Stop the second run with Ctrl+C.
+## What changes on another machine? {#what-changes-on-another-machine}
 
-## What changes on another machine?
+Suppose you move `app.py` to a remote machine, start it there and keep `curl` on your laptop. In the original command, `127.0.0.1` still points back to your laptop. The familiar hostname `localhost` also refers to the caller's own network environment.
 
-Suppose the Python process moves to a remote host while curl stays on the laptop. The name `localhost` refers to the caller’s own network environment. It commonly resolves to IPv4 loopback `127.0.0.1` or IPv6 loopback `::1`. This lab binds only IPv4 loopback, which is why the commands use an explicit address.
+Even substituting the remote machine's network IP would leave a problem. The example listens only on that machine's loopback address. Only programs there can connect directly. To let readers search from their browsers, we need an entry point they can reach.
 
-| Client | Destination | Result with only the remote lab server running |
-| --- | --- | --- |
-| Remote shell | Remote machine’s loopback | Can reach the lab server |
-| Laptop | Laptop’s loopback | Looks for a local listener |
-| Laptop | Remote host’s network IP | The loopback-only listener does not accept traffic there |
+## Interpreting connection failures {#interpreting-connection-failures}
 
-A remote deployment needs a reachable service address, an allowed network route and a listener or proxy accepting traffic at the destination. The remote process also needs its own runtime, configuration and data. The ranking function can stay identical throughout.
+Predict the difference. A typo in `/search` produces a 404 in this example. If you change only `8000` to an unused port, will a request appear in terminal A?
 
-## Interpreting connection failures
+::: details Check your prediction
+With a misspelled path, Python receives the request, logs it and returns 404. With no listener on the chosen port, the connection fails and the original Python service never sees the request.
+:::
 
-If one client receives a 404 and another gets a connection refusal, which client reached an HTTP server? What observation would establish that the intended Python process answered? Compare the listener PID and the request log before drawing a conclusion from the status alone.
+## Further reading {#further-reading}
 
-See [Processes and HTTP](./index.md#http) for the relationship between the handler and its interface.
-
-## Further reading
-
-- [Python command-line execution](https://docs.python.org/3/using/cmdline.html) and [process environment](https://docs.python.org/3/library/os.html#os.environ)
-- [Python socket programming guide](https://docs.python.org/3/howto/sockets.html) on listening and connected sockets
+- [Python socket programming guide](https://docs.python.org/3/howto/sockets.html)
 - [HTTPServer and request handlers](https://docs.python.org/3/library/http.server.html) and [the server loop](https://docs.python.org/3/library/socketserver.html#socketserver.BaseServer.serve_forever)

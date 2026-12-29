@@ -6,25 +6,17 @@ import TaskTrace from '../../.vitepress/theme/TaskTrace.vue'
 
 读者问图书馆助手「有哪些关于夜空的书？」助手依次列出 *Night sky atlas* 和 *Sky photography*。读者追问「第二本适合学摄影吗？」回答刚显示一半，页面被刷新了。
 
-读者仍然登录着，聊天记录也还在。**这能证明生成已经停止吗？重新发送问题会得到两条回答吗？下一次模型调用还知道「第二本」指什么吗？**
+刷新页面会断开原来接收回答的连接。那服务端还会继续生成吗？
 
-把一次对话拆成几段不同的生命周期，就能逐一回答。
-
-| 对象 | 何时开始 | 之后会怎样 |
-| --- | --- | --- |
-| HTTP Request | 客户端发起一次请求 | 一次响应结束后，下一次查询是新请求 |
-| Authentication Session | 登录成功，建立登录状态 | 多次请求、页面刷新 |
-| Conversation | 创建对话，记录消息关系 | 退出登录、换设备后重新登录 |
-| Task | 接受一次生成操作 | 提交请求结束、浏览器断开连接 |
-| Model Context | 为某次模型调用组装输入 | 下一次调用需要再次提供或引用所需上下文 |
-
-下文采用一种常见设计。服务端保存对话，后台任务负责生成，浏览器可以重新获取进度。示例中的 ID、事件序号和状态名是应用约定。
+在本例里，会。我们让服务端在后台生成回答，浏览器随时可以再问它「刚才写到哪里了？」要看清浏览器怎样找回这条回答，先回到读者按下发送键的那一刻。
 
 ## 1. 请求与响应 {#requests}
 
 ### 一个问题可以对应多个请求 {#messages}
 
-沿用[部署章节的 HTTP 消息结构](../deployment/index.md#http)。假设当前对话为 `C7`，浏览器提交追问，服务端先返回任务编号。以下省略了与示例无关的字段。
+[搜索书目时](../deployment/runtime.md#http)，浏览器发出一次请求，就收到了两本书的记录。聊天回答可能要等得更久。这里，服务端先告诉浏览器「问题收到了」，并给这次生成分配一个编号。浏览器之后可以拿着编号查询进度。
+
+先在下面两段消息中找两个编号。浏览器告诉服务端要继续哪一段对话（C7）。服务端告诉浏览器接下来要跟踪哪个任务（T9）。
 
 ```http
 POST /conversations/C7/turns HTTP/1.1
@@ -43,11 +35,15 @@ Content-Type: application/json
 {"taskId":"T9","status":"Pending"}
 ```
 
-- **Header** 描述请求或响应的附加信息。这里的 [Authorization Header](https://www.rfc-editor.org/rfc/rfc6750.html#section-2.1) 携带 Bearer Token。`K1` 标识读者这一次提交意图。
-- **Body** 承载消息内容。请求体包含追问，响应体给出初始状态。[202 Accepted](https://www.rfc-editor.org/rfc/rfc9110.html#section-15.3.3) 表示服务已接受请求，任务仍可能失败。
-- **Query Parameters** 位于 URL 的问号之后。例如 `GET /tasks/T9/events?after=12` 请求第 12 个事件之后的更新。URL 可能进入日志，访问凭据应放在适用的认证机制中。
+第一段消息的正文（Body）里有读者的追问。第二段的正文里，T9 的状态是 Pending，意思是还在等待执行。[202 Accepted](https://www.rfc-editor.org/rfc/rfc9110.html#section-15.3.3) 表示服务端接下了这件事。真正的回答要稍后才能拿到。
 
-另一种常见做法是服务端通过 `Set-Cookie` 设置一个含有 **Session ID** 的 Cookie。浏览器在符合规则的后续请求中通过 `Cookie` Header 带回它，服务端据此查找登录状态。Cookie 是浏览器保存和发送数据的机制，Session ID 是其中可以携带的一种值。示例中的 Bearer 方案与 Cookie 登录方案可以分别使用。
+假设后来浏览器显示了 12 个文字片段，页面才刷新。如果浏览器保留了这些内容，就可以再发一次请求 `GET /tasks/T9/events?after=12`。问号后的查询参数（Query Parameter）`after=12` 告诉服务端从第 12 个片段之后继续。**请求换了一次，追踪的仍是 T9。**
+
+::: details 请求头里的另外两行有什么用？
+[Authorization Header](https://www.rfc-editor.org/rfc/rfc6750.html#section-2.1) 携带 Bearer Token，供服务验证。网址可能进入日志，要避免把访问凭据放进网址。
+
+`Idempotency-Key: K1` 用来识别同一次提交的重试。[第 4 节](#idempotency)会比较重试和重新生成。
+:::
 
 ### 如何从请求得到可信的用户信息 {#request-context}
 
@@ -63,9 +59,11 @@ Content-Type: application/json
 | Correlation ID | 将同一操作的请求、后台执行和下游日志关联起来 | 可以沿用同一个关联编号 |
 | Idempotency Key | 服务端用来识别重复提交的键，如 `K1` | 同一次操作沿用原键 |
 
+::: details 如果后台任务还要调用其他服务，哪些信息需要传过去？
 跨服务调用要显式传递需要的关联信息，下游用自己能验证的凭据确认调用方。可参考 [W3C Trace Context](https://www.w3.org/TR/trace-context/) 中的跨服务追踪机制。追踪编号本身不授予访问权。
 
 后台任务可能活得比请求久。创建任务时应保存它所需的最少信息，例如所属用户、对话和输入消息版本。执行时按需重新检查权限，避免把原请求里的 Cookie 或 Bearer Token 当作长期任务数据。
+:::
 
 ## 2. 会话管理 {#sessions}
 
@@ -84,18 +82,28 @@ User ID 指向账户，Session ID 指向一次登录，对话 ID 指向一组消
 
 ### 从创建到销毁 {#session-lifecycle}
 
-以服务端保存登录状态为例。
+上面的请求用 Access Token 访问 API。现在看另一种常见的网页登录方式。服务端保存一条登录记录，请浏览器用 **Cookie** 记住这条记录的编号，也就是 Session ID。
+
+登录时，服务端通过响应头 `Set-Cookie` 交代浏览器保存这个值。以后只要请求符合 Cookie 的发送规则，浏览器就会在请求头 `Cookie` 中带回它。这样，刷新页面之后服务端也能找到原来的登录记录。
 
 1. **创建**。认证成功后生成新的、不可预测的 Session ID，记录用户、创建时间与有效期。浏览器可通过带有 `Secure`、`HttpOnly` 和适当 `SameSite` 属性的 Cookie 保存它。
 2. **恢复**。页面刷新后，服务端检查随请求返回的 ID、有效期和撤销状态。确认身份后再加载该用户可访问的对话。
 3. **过期**。空闲期限限制多久没有活动就失效，绝对期限限制从创建起最长能持续多久。服务端负责执行这些限制。
 4. **销毁**。退出时使服务端记录失效，并清除浏览器中的登录 Cookie。删除对话、取消任务和撤销其他设备的登录各有自己的规则。
 
-[Session 管理指南](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html)讨论了 Session ID 的保护与失效。[OAuth 2.0](../deployment/index.md#oauth) 中，**Access Token** 用于访问资源 API。若签发了 **Refresh Token**，客户端可在授权仍有效时向授权服务器申请新的 Access Token。Refresh Token 也可能过期或被撤销。刷新网页、续期凭据和恢复对话是三个独立动作。[RFC 6749 §1.5](https://www.rfc-editor.org/rfc/rfc6749.html#section-1.5)
+::: details 刷新页面会自动续期 Access Token 吗？
+[Session 管理指南](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html)讨论了 Session ID 的保护与失效。
+
+[OAuth 2.0](../deployment/identity.md#oauth) 中，**Access Token** 用于访问资源 API。若签发了 **Refresh Token**，客户端可在授权仍有效时向授权服务器申请新的 Access Token。Refresh Token 也可能过期或被撤销。刷新网页、续期凭据和恢复对话是三个独立动作。[RFC 6749 §1.5](https://www.rfc-editor.org/rfc/rfc6749.html#section-1.5)
+:::
 
 ### 状态放在哪里 {#session-storage}
 
-**Stateful** 和 **Stateless** 需要说明讨论的边界。若后续请求必须找到保存了登录记录的那个进程，该进程就维护着跨请求状态。若任一服务实例都能依据请求凭据和共享存储完成处理，实例可以无状态地替换，系统仍然保存着登录与对话数据。
+假设网站有 A、B 两个进程轮流接待读者。登录时是 A 处理的，刷新后这次请求却到了 B。B 能找到刚才的登录记录吗？
+
+如果只有 A 在自己的内存里记住了这次登录，后续请求就依赖 A。我们说这个进程是有状态的（Stateful）。
+
+如果 A 把记录存到两边都能读取的地方，B 也能按 Session ID 找到它。此时两个进程可以不保留上次请求的状态（Stateless），整个系统仍然记得谁登录了。
 
 | Session Storage | 切换实例或重启时 | 需要作出的选择 |
 | --- | --- | --- |
@@ -115,9 +123,15 @@ User ID 指向账户，Session ID 指向一次登录，对话 ID 指向一组消
 | 消息历史、当前分支、任务状态 | 服务端（Server-side State） | 验证权限后重新读取 |
 | 正在显示的回答 | 客户端根据服务端快照和增量构造 | 从同一任务的已知位置继续 |
 
-**初始化（Initialization）** 时载入快照。**更新（Update）** 时按事件序号追加内容。**持久化（Persistence）** 决定重启后还能找回什么。**同步（Synchronization）** 负责让客户端显示的版本追上服务端。
+先看服务端的一份**快照**。它保存了某个时刻的回答正文，并注明这段文字写到了第几个片段。刷新后应该从哪里接着读，取决于浏览器拿到了什么。
 
-若刷新后的快照已包含第 1 至 18 个片段，接下来只应应用第 19 个及以后的事件。若本地保留了前 12 个片段，也可以从 12 之后补齐。**恢复位置必须与手头实际保留的内容配套。** 只记得序号 12 却丢了正文，会缺少开头。重复收到同一事件时按任务和序号去重，出现缺口时补取或重读快照。没有保存事件的服务只能恢复到已有的持久化结果。
+- 取回了写到第 18 个片段的快照，就从第 19 个接着读。
+- 如果本地还留着前 12 个片段，也可以从第 13 个开始补。
+- 如果只记住了数字 12，却丢掉了正文，直接从 13 开始就会缺少开头。这时先取回已保存的文字。
+
+用已有内容建立初始画面叫**初始化**。收到新片段再追加到画面上叫**更新**。把正文保存下来，让页面关闭后仍然能找回，叫**持久化**。让浏览器逐步追上服务端的进度，就是这里的**状态同步**。
+
+任务编号和片段序号还能用来识别重复或缺失的内容。遇到缺口，可以请求补发或重读快照。能恢复多少，取决于哪一端实际保存了正文。
 
 ### 两个标签页同时编辑 {#concurrency}
 
@@ -207,7 +221,7 @@ M1 user → M2 assistant（B1, B2）
 
 ### 工具调用也有状态 {#tools}
 
-[Agent Runtime](../deployment/index.md#tools-and-agent-runtimes) 可以在形成答案前查询 B2。一次调用至少需要把请求和结果对应起来。
+[Agent Runtime](../deployment/agents.md#loop) 可以在形成答案前查询 B2。一次调用至少需要把请求和结果对应起来。
 
 ```text
 assistant  Tool Call    call_1   lookup(B2)
