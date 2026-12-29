@@ -6,22 +6,22 @@ onMounted(redirectDeploymentBookmark)
 
 # Deployment and agent infrastructure {#overview}
 
-A reader enters `night sky` and finds two books. Follow that search from a program on one computer to a website and then a chat assistant.
+You're planning a night of stargazing. Before leaving home, you check the library website for a star atlas. What needs to happen at the library for a title to appear on your phone?
 
-## From a function to a website {#service}
+## How an online catalog works {#service}
 
-1. [From code to a running service](./running-service.md) — Why does one terminal wait while the other finds books?
-2. [Deployment and runtimes](./runtime.md) — How can readers search while your laptop is off?
+1. [From search box to book list](./running-service.md) — Who looks up the books, and how do the results get back to you?
+2. [Deployment and runtimes](./runtime.md) — How can readers search after the developer goes home?
 3. [Cloud networking and proxies](./network.md) — How does a browser reach the machine running search when it knows only a domain name?
 
 ## A different reader and a different interface {#access}
 
 4. [Identity and authorization](./identity.md) — Why can two readers find the same book but only one open it?
-5. [MCP and agent runtimes](./agents.md) — When a chat assistant replaces the search box, who calls the original function?
+5. [MCP and agent runtimes](./agents.md) — How can a chat assistant look up the same books?
 
 ## Updating and checking the service {#operations}
 
 6. [Environment isolation and releases](./delivery.md) — How can we try a new ranking rule without affecting readers?
 7. [Diagnosing failures](./diagnosis.md) — Where do we look first if the page loads but search fails?
 
-The first three sections work as a short introduction. You can run the lab in section 1 or follow the expected results as you read.
+The first three sections follow a search through the website. The optional lab at the end of section 1 uses Python to reproduce the exchange. You can skip it and continue straight to section 2.

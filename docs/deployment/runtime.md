@@ -1,50 +1,43 @@
 # Deployment and runtimes {#packaging-and-storage}
 
-In the [local lab](./running-service.md), stopping Python in terminal A ended the search service. Now imagine readers searching in their own browsers while your laptop is off.
+At ten in the evening, you remember that you also need a guide to the Moon. The library closed hours ago and the developer who built the site has shut down their laptop. Yet the catalog still answers your search.
 
-We need a machine that stays available, the files and software to run search there, and a way for browsers to reach it. Putting the service into use in that environment is a **deployment**.
+[The last section](./running-service.md) followed a search from your phone to a program at the library. The library needs to keep that program running somewhere readers can reach independently of the developer's laptop. Preparing it for use there and putting it into operation is **deployment**.
 
-## What runs when a reader opens the page? {#frontend}
+## Why can the page open even when search is down? {#frontend}
 
-Imagine a page with a search box and a list of results. A reader opens the page, pauses, then enters `night sky`. Two things happen at different times.
+Imagine that you left the library page open before dinner. When you come back, you can still type in the box. But if the library has stopped its search service for maintenance, clicking Search won't bring back any new titles.
 
-1. **Open the page.** The browser downloads files and scripts that draw the search box. This code running in the browser is the **frontend**.
-2. **Click Search.** The frontend sends the terms to the remote Python service. This **backend** queries the catalog and returns records. The frontend displays them as a list.
+The part already running in the browser is the **frontend**. It draws the search box and displays the list. The **backend** runs on the library's side and looks up the books when a request arrives.
 
-```text
-Open page    Browser ←── page and scripts ── Static file service
-Search       Browser ── search terms ──────→ Python service
-             Browser ←── two records ────────┘
-```
+Those parts can change on different schedules. The library can update the color of the button without touching the catalog service. It can also improve the ranking while your old page is open. This is what **deploying the frontend and backend separately** allows.
 
-Changing the color of the search box only requires updating frontend files. Changing how books are scored can be a backend update. **Separate deployments** let the two parts change independently. An older page can still work if both sides agree on how to send search terms and read results.
+## How can an old page work with a new backend? {#http}
 
-## How does the browser request a search? {#http}
+Both versions have to agree on how a search works. Suppose the page asks for `GET /search?q=night+sky` and expects each match to have a field named `text` containing the title. The backend can change the scoring rule freely. If it renames `text` to `title` without updating the page, the browser may receive both books yet display neither title.
 
-The browser takes over the job of `curl`. The rules for calling the service form its **API**. An **endpoint** is a specific entry point into that API. For example, `GET /search` requests data from the search path.
-
-Here is a simplified exchange. The response follows the format that `curl -i` displayed in the lab.
+The rules programs use to communicate form an **API**. One operation, such as `GET /search`, is an **endpoint**. Here is a simplified exchange with just one result shown.
 
 ```text
-Browser    GET /search?q=night+sky
+GET /search?q=night+sky
 
-Server     200 OK
-           Content-Type: application/json
+200 OK
+Content-Type: application/json
 
-           JSON data for two records goes here
+[{"id": "B1", "text": "Night sky atlas", "score": 2}]
 ```
 
-The **request** carries the terms in `q`. In the **response**, `200` indicates success. The `Content-Type` **header** tells the browser how to interpret the data. The **body** after the blank line contains the book records.
+The first line is the request. In the response, `200` means the server processed the request successfully. The `Content-Type` **header** tells the page how to read the data. Here the **body** contains a list written in JSON, a text format that lets the page look up a value by name. Reading `text` gives it the title to display.
 
 ::: details Why are some interfaces called REST APIs?
 HTTP defines how these messages express requests and responses. REST describes design constraints, including a uniform resource interface and requests that carry the information needed to understand them. Seeing a JSON response alone tells us little about whether the API follows those constraints.
 :::
 
-## Can a new machine run app.py on its own? {#runtime}
+## What does the library's machine need? {#runtime}
 
-Imagine a machine with no Python installation. Copying `app.py` there leaves it without a way to execute the code. The interpreter supplies the **Python runtime**. Its version, available packages, readable files and settings such as `PORT` are all part of the runtime environment.
+Suppose the developer wrote the backend in Python and copied the files onto a new machine. Without a Python interpreter there, the machine has no way to execute the program. The interpreter provides the **Python runtime**. Its version, installed packages, settings and readable files are all part of the runtime environment.
 
-Python and the example file are enough to run the local demonstration on that machine. A larger application may depend on particular versions of many packages. To avoid repeating the setup on every machine, we can package the files, interpreter, dependencies and startup instructions in an **image**.
+Preparing every machine by hand gets harder as the list of dependencies grows. One option is to package the files, interpreter, dependencies and startup instructions in an **image**.
 
 ```text
 Build    Application and dependencies → Image → Store in registry
@@ -63,7 +56,7 @@ With self-hosting, the operator may need to patch the system and restart failed 
 
 ## Should a software update replace the catalog? {#storage}
 
-The lab keeps three records in the code so that one download reproduces the experiment. If the library adds books daily, rebuilding the software for every new book becomes inconvenient.
+If every book were packaged inside the application image, the library would have to rebuild it every time it acquired a book.
 
 One approach is to version the code and dependencies together in an image and keep the catalog and search index separately. Startup settings tell the service where to read the index. A replacement container can then read yesterday's records.
 

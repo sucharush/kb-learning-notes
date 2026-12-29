@@ -44,7 +44,7 @@ This example covers responsibilities. See [OAuth security best practices](https:
 
 ## Where should a secret live? {#secrets}
 
-The lab used an environment variable to supply a port number. A backend can also obtain secrets at startup through a controlled channel. If a frontend build embeds a secret in a script, anyone who downloads the script can read it.
+Suppose the library gives the app a client secret. Putting it in the script downloaded by every reader would let anyone read it. The backend can instead obtain it at startup through a controlled channel, such as an environment variable supplied by the host.
 
 [Secret management](https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html) also governs who can read, rotate and revoke credentials. Keep secrets out of source code, images and logs.
 

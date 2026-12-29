@@ -38,7 +38,7 @@ function navigation(zh) {
         text: t('Deployment & Agent Infrastructure', '部署与 Agent 基础设施'),
         items: [
           { text: t('Overview', '概览'), link: base + '/deployment/' },
-          { text: t('1. From code to a running service', '1. 从代码到运行中的服务'), link: base + '/deployment/running-service' },
+          { text: t('1. From search box to book list', '1. 从点击搜索到看到书名'), link: base + '/deployment/running-service' },
           { text: t('2. Deployment and runtimes', '2. 部署与运行环境'), link: base + '/deployment/runtime' },
           { text: t('3. Cloud networking and proxies', '3. 云网络与代理'), link: base + '/deployment/network' },
           { text: t('4. Identity and authorization', '4. 身份与授权'), link: base + '/deployment/identity' },

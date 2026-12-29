@@ -19,8 +19,8 @@
 
 | 章节 | 核心问题 |
 | --- | --- |
-| [从代码到运行中的服务](./deployment/running-service.md) | 函数返回后，为什么还能继续接收请求？ |
-| [部署与运行环境](./deployment/runtime.md) | 前端、后端和镜像分别在哪里？ |
+| [从点击搜索到看到书名](./deployment/running-service.md) | 在手机上输入两个词，怎么就能查到图书馆里的书？ |
+| [部署与运行环境](./deployment/runtime.md) | 开发者下班关机后，读者怎么还能搜索？ |
 | [云网络与代理](./deployment/network.md) | 请求怎样到达私有服务，又怎样访问外部资源？ |
 | [身份与授权](./deployment/identity.md) | 登录后，应用可以代表读者做什么？ |
 | [MCP 与 Agent Runtime](./deployment/agents.md) | 为什么发现工具后仍可能无法调用？ |

@@ -1,6 +1,6 @@
 # MCP 与 Agent Runtime {#tools-and-agent-runtimes}
 
-读者问聊天助手「有关于夜空的书吗？」我们已经有能返回两条书目的 `retrieve` 函数。怎样让助手用上它？
+这次你没用搜索框，直接问图书馆的聊天助手「馆里有关于夜空的书吗？」模型也许能说出几本相关的书。但要回答这家图书馆到底有没有这些书，助手得去查馆藏。
 
 ## 谁告诉助手可以搜书？ {#discovery}
 
@@ -13,9 +13,9 @@
 | 聊天应用里的 MCP Client | 提供目录能力的 MCP Server |
 | --- | --- |
 | 可以调用哪些工具？（`tools/list`） | 有一个 `search` 工具，需要一个字符串参数 `q` |
-| 请用 `night sky` 搜索。（`tools/call`） | 找到 B1 和 B2 两条书目 |
+| 请用 `night sky` 搜索。（`tools/call`） | 找到 *Night sky atlas*（B1）和 *Sky photography*（B2） |
 
-这里的 **Tool** 就是服务公开给调用方的一项操作。第一次交流拿到操作说明和参数约束，第二次才执行检索。Server 可以直接调用 `retrieve`，也可以转而请求已有的 REST API。单独测试这个工具时无需启动大模型。
+这里的 **Tool** 就是服务公开给调用方的一项操作。第一次交流拿到操作说明和参数约束，第二次才执行检索。Server 可以直接调用第一节的检索函数，也可以转而请求已有的 REST API。单独测试这个工具时无需启动大模型。
 
 ::: details 远端的 Client 和 Server 怎样交换这些消息？
 [Streamable HTTP](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports#streamable-http) 通过 HTTP 传输 MCP 消息。消息用 JSON-RPC 表达要调用的方法、参数和对应的结果。服务端可以返回单个 JSON 响应，也可以通过事件流传递多条消息。这里传送的是协议消息，模型是否逐字显示回答是另一件事。

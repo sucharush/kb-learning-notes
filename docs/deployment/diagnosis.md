@@ -17,7 +17,7 @@ Find the last step you know succeeded, then inspect the one immediately after it
 
 ## Who returned the error? {#logs}
 
-In the lab, terminal A printed a line for each request. Those lines are an access log. With a reverse proxy in front of the remote service, the proxy can return an error before Python sees a request.
+A service can record the time, path and status of each request in an access log. Since a reverse proxy receives requests first, it can also log a request and reply before the catalog ever sees it.
 
 Suppose the reader sees a 404. Find the matching time and path in the entry point's log, then check the application log. If both recorded the request, inspect the path that reached Python. If only the entry point has a record, confirm that the application logs are complete and check where the entry point forwarded the request. A [request ID](../sessions/index.md#request-context) helps distinguish attempts close together in time.
 
@@ -25,7 +25,7 @@ If the process exited at startup, inspect the error it printed. The example exit
 
 ## Why can health succeed while search fails? {#health}
 
-The example's `/health` simply returns `ok`. If we later move the index to a separate machine, the search process can keep answering health checks even when it loses contact with the index.
+Suppose the library monitors its website by asking it to respond at `/health` every minute. The program simply replies `ok` without searching. If the index is on another machine and the connection to it fails, this check can still pass.
 
 Try a query known to have matches, such as `night sky`. Check whether it reaches the index service. If it returns records in an unexpected order, compare the running software version, the index revision and the books visible to this reader.
 

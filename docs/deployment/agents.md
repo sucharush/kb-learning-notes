@@ -1,6 +1,6 @@
 # MCP and agent runtimes {#tools-and-agent-runtimes}
 
-A reader asks the library assistant, “Do you have any books about the night sky?” We already have a function, `retrieve`, that can return two records. How can the assistant use it?
+Instead of filling in the search box, you ask the library assistant, “Do you have any books about the night sky?” A model can suggest titles from memory. To tell you which books this library actually holds, the assistant needs to consult its catalog.
 
 ## How does the assistant discover search? {#discovery}
 
@@ -13,9 +13,9 @@ Here are two exchanges in plain language.
 | MCP client in the chat app | MCP server for the catalog |
 | --- | --- |
 | What tools are available? (`tools/list`) | A `search` tool takes a string named `q` |
-| Search for `night sky`. (`tools/call`) | Two matches, B1 and B2 |
+| Search for `night sky`. (`tools/call`) | *Night sky atlas* (B1) and *Sky photography* (B2) |
 
-A **tool** is an operation the service exposes. The first exchange obtains a description and input constraints. The second runs the search. The server can call `retrieve` directly or delegate to an existing REST API. You can test this tool without running a language model.
+A **tool** is an operation the service exposes. The first exchange obtains a description and input constraints. The second runs the search. The server can call the retrieval function from section 1 directly or delegate to an existing REST API. You can test this tool without running a language model.
 
 ::: details How do a remote client and server exchange these messages?
 [Streamable HTTP](https://modelcontextprotocol.io/specification/2025-11-25/basic/transports#streamable-http) carries MCP messages over HTTP. JSON-RPC represents the method, arguments and corresponding result. The server may return a single JSON response or use an event stream for multiple messages. Streaming protocol messages is independent of how the app displays model output.

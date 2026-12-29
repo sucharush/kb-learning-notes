@@ -44,7 +44,7 @@
 
 ## 密钥应该放在哪里？ {#secrets}
 
-第一节用环境变量给程序传入端口号。后端也可以在启动时通过受控渠道取得密钥。但把密钥放入前端的构建变量，再打包进网页脚本，下载脚本的人仍然能读到它。
+假设图书馆给阅读应用分配了一个 Client Secret。如果把它写进每位读者都会下载的网页脚本，拿到脚本的人就能读到它。可以让后端在启动时单独取得密钥，例如由运行环境通过环境变量传入。
 
 [Secret Management](https://cheatsheetseries.owasp.org/cheatsheets/Secrets_Management_Cheat_Sheet.html) 还要决定谁能读取密钥、怎样更新和撤销它。源码、镜像和日志里都应避免保留密钥。
 

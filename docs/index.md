@@ -23,8 +23,8 @@ The examples use a fictional library catalog.
 
 | Chapter | Key question |
 | --- | --- |
-| [From code to a running service](./deployment/running-service.md) | Why can the service accept another request after the function returns? |
-| [Deployment and runtimes](./deployment/runtime.md) | Where do the frontend, backend and image live? |
+| [From search box to book list](./deployment/running-service.md) | How does a search on your phone find books in the library’s catalog? |
+| [Deployment and runtimes](./deployment/runtime.md) | How can readers search after the developer goes home? |
 | [Cloud networking and proxies](./deployment/network.md) | How does traffic reach a private service and how does that service reach external resources? |
 | [Identity and authorization](./deployment/identity.md) | What can an app do on a reader's behalf after sign-in? |
 | [MCP and agent runtimes](./deployment/agents.md) | Why might a tool be visible but unavailable to call? |

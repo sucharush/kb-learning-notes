@@ -1,18 +1,20 @@
 # Cloud networking and proxies {#request-paths-and-access}
 
-The reader clicks Search. We know the browser needs to reach Python. How does the request travel from one computer to another?
+Suppose the library moves search to a new machine overnight. You open the same bookmark the next morning and the catalog still works. How can the destination change while the address you saved stays the same?
 
 ## Finding the library from a URL {#network}
 
-The lab used `127.0.0.1:8000` directly. Now suppose the page requests this example URL.
+Look at the address the page used to search for the atlas.
 
 ```text
 https://catalog.example/search?q=night+sky
 ```
 
-The domain name is `catalog.example`. The browser typically uses **DNS** to look up IP addresses for that name. With no explicit port, it uses the default HTTPS port, 443.
+The browser starts with the domain name `catalog.example`. To make a connection it needs a network destination, identified by an **IP address**. It usually looks up an address for this name through **DNS**. The library can update the address associated with the name while keeping the same bookmark.
 
-One detail has changed. The IP address can belong to the library's public entry point. The Python program can run on a different machine.
+One machine can run several services. A **port** number tells it which service the browser is trying to reach. The browser uses the default port 443 for HTTPS here, so the number can be left out of the URL.
+
+There is another way to move search. Keep the public entry point at the same IP address and change where it forwards search requests.
 
 ```text
 Browser → Library entry point ┬─ Page request → Static file service
